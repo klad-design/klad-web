@@ -4,7 +4,6 @@ import type { ReactNode } from 'react'
 
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useLenis } from 'lenis/react'
-import { useTheme } from 'next-themes'
 import { useEffect, useRef } from 'react'
 
 import { useHomeLoop } from '@/components/useHomeLoop'
@@ -15,20 +14,14 @@ interface SectionProps {
 
 export function DarkSections({ children }: SectionProps) {
   const sectionRef = useRef<HTMLDivElement>(null)
-  const { setTheme } = useTheme()
   const smoother = useLenis()
   const homeLoop = useHomeLoop()
-  const setThemeRef = useRef(setTheme)
-
-  useEffect(() => {
-    setThemeRef.current = setTheme
-  }, [setTheme])
 
   useEffect(() => {
     if (!homeLoop) {
       ScrollTrigger.refresh()
 
-      setThemeRef.current('light')
+      document.documentElement.dataset.theme = 'light'
 
       return
     }
@@ -42,7 +35,8 @@ export function DarkSections({ children }: SectionProps) {
       start: `top center`,
       end: 'bottom center',
       onEnter: () => {
-        setThemeRef.current(theme => theme === 'dark' ? 'light' : 'dark')
+        const { dataset } = document.documentElement
+        dataset.theme = dataset.theme === 'dark' ? 'light' : 'dark'
       },
     })
 

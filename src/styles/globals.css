@@ -2,6 +2,13 @@
 
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
+/* Case pages also need a dark first paint before hydration. */
+html:not([data-theme]):has(.case-study),
+html:not([data-theme]) body:has(.case-study) {
+  background: var(--color-black);
+  color: var(--color-gray);
+}
+
 .inverted-ui {
   filter: url(#brand-inversion);
   mix-blend-mode: difference;

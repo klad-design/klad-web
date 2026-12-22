@@ -393,6 +393,35 @@ try {
   assert.ok((await pixels(loopPage, 604))[3] > 80, 'Navigating from the repeated hero must capture its visible content')
   await loopContext.close()
 
+  const quota = await browser.newPage({ baseURL, viewport: { width: 2560, height: 1440 }, reducedMotion: 'reduce' })
+  const key = 'klad-page-imprints-v4'
+  await quota.goto('/pricing')
+  await quota.waitForSelector('[data-header-logo]')
+  await navigate(quota, 'Process', '/process')
+  await quota.waitForFunction(key => !!sessionStorage.getItem(key), key)
+  const storedWidth = await quota.evaluate(async (key) => {
+    const image = new Image()
+    image.src = JSON.parse(sessionStorage.getItem(key))[0]
+    await image.decode()
+    const setItem = Storage.prototype.setItem
+    Storage.prototype.setItem = function (name, value) {
+      if (name !== key)
+        return setItem.call(this, name, value)
+      window.__quotaReached = true
+      throw new DOMException('Full', 'QuotaExceededError')
+    }
+    return image.naturalWidth
+  }, key)
+  assert.equal(storedWidth, 1600)
+  assert.equal(await quota.locator('.page-imprints canvas').first().evaluate(canvas => canvas.width), 2560)
+  await navigate(quota, 'Expectations', '/expectations')
+  await quota.waitForFunction(() => window.__quotaReached)
+  assert.equal(await quota.evaluate(key => sessionStorage.getItem(key), key), null, 'A failed save must discard stale imprints')
+  await quota.reload()
+  await quota.waitForSelector('[data-header-logo]')
+  assert.ok(await quota.locator('.page-imprints canvas').evaluateAll(layers => layers.every(canvas => !canvas.width)))
+  await quota.close()
+
   const context = await browser.newContext({ baseURL, viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
   await context.addInitScript(() => {
     Storage.prototype.setItem = () => {

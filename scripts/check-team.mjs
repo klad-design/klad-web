@@ -388,6 +388,17 @@ try {
   assert.equal(reduced.requests.size, 1, 'Reduced motion must only load the static portrait')
   await reduced.context.close()
 
+  const offline = await browser.newPage({ reducedMotion: 'reduce' })
+  let attempts = 0
+  await offline.route(/\/images\/(?:team-mobile\/v5|team\/v1)\/0\.avif$/, route => ++attempts <= 2 ? route.abort() : route.continue())
+  await observeTeam(offline.context())
+  await offline.goto(baseURL)
+  await offline.waitForFunction(() => window.__teamImages.filter(image => image.failed).length >= 2)
+  await offline.evaluate(() => window.dispatchEvent(new Event('online')))
+  await offline.waitForFunction(() => window.__teamPaints.some(paint => paint.draws.length))
+  assert.equal(attempts, 3, 'A failed static portrait must recover after reconnection')
+  await offline.close()
+
   const fallback = await visit(
     { viewport: { width: 390, height: 844 }, hasTouch: true },
     context => context.route(/\/team-mobile\/v5\/(?:0|61)\.avif$/, route => route.abort()),
@@ -415,6 +426,19 @@ try {
     assert.ok(await wide.page.locator('#team canvas').evaluate(el => el.width === Math.round(el.clientWidth * Math.min(devicePixelRatio, 2))))
     verifyPaints(await paints(wide.page))
     await verifyResidency(wide.page)
+    if (!hasTouch) {
+      await wide.page.locator('.memberLink').last().focus()
+      const tab = type.name() === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab'
+      for (const link of await wide.page.locator('.memberDescription button[data-member]').all()) {
+        await wide.page.keyboard.press(tab)
+        await wide.page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)))
+        assert.ok(await link.evaluate((element) => {
+          const rect = element.getBoundingClientRect()
+          return document.activeElement === element && rect.left >= 0 && rect.right <= innerWidth
+            && rect.top >= 0 && rect.bottom <= innerHeight && document.querySelector('[data-page-content]').scrollLeft === 0
+        }), 'Tab must reveal each team link without scrolling the page sideways')
+      }
+    }
     await wide.context.close()
   }
 

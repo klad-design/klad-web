@@ -3,7 +3,6 @@ import type { ReactNode } from 'react'
 
 import process from 'node:process'
 
-import { ThemeProvider } from 'next-themes'
 import Image from 'next/image'
 
 import { CursorGhost } from '@/components/CursorGhost'
@@ -65,7 +64,7 @@ interface RootLayoutProps {
 
 export default function RootLayout({ children }: RootLayoutProps) {
   return (
-    <html lang="en" className="bg-gray dark:bg-black transition-colors duration-200" suppressHydrationWarning>
+    <html lang="en" className="bg-gray dark:bg-black transition-colors duration-200">
       <body className="bg-gray dark:bg-black dark:text-gray transition-colors duration-200 selection:bg-[#ADADAD]/60">
         <PageNoise />
         <svg width="0" height="0" aria-hidden="true" focusable="false" className="absolute">
@@ -90,15 +89,13 @@ export default function RootLayout({ children }: RootLayoutProps) {
           loading="eager"
           aria-hidden="true"
         />
-        <ThemeProvider enableSystem={false} defaultTheme="light">
-          <CursorGhost />
-          <PageImprints />
-          <Header />
+        <CursorGhost />
+        <PageImprints />
+        <Header />
 
-          <SmoothScroll>
-            {children}
-          </SmoothScroll>
-        </ThemeProvider>
+        <SmoothScroll>
+          {children}
+        </SmoothScroll>
       </body>
     </html>
   )

@@ -457,9 +457,9 @@ export function Team() {
         const index = pending.shift()!
         loading++
         prepareFrame(index, mobileFrames).catch(() => {
-          if (!mobileFrames || disposed)
+          if (disposed || (!mobileFrames && index !== 0))
             throw new Error('Portrait unavailable')
-          return prepareFrame(index, false)
+          return prepareFrame(index, !mobileFrames)
         }).then((image) => {
           if (disposed) {
             image.src = ''
@@ -474,7 +474,8 @@ export function Team() {
             requested.delete(index)
           }
         }).catch(() => {
-          // Keep a prepared portrait visible if a frame cannot load.
+          // Retry on the next visit or reconnect, never in the same queue.
+          requested.delete(index)
         }).finally(() => {
           loading--
           prepareFrames()
@@ -571,6 +572,7 @@ export function Team() {
     const restore = () => {
       if (disposed || document.visibilityState !== 'visible')
         return
+      wanted.forEach(loadFrame)
       prepareFrames()
       drawnFrameRef.current = -1
       ScrollTrigger.refresh()
@@ -578,6 +580,7 @@ export function Team() {
     }
     document.addEventListener('visibilitychange', restore)
     window.addEventListener('pageshow', restore)
+    window.addEventListener('online', restore)
 
     return () => {
       disposed = true
@@ -594,6 +597,7 @@ export function Team() {
       ScrollTrigger.removeEventListener('refresh', endRefresh)
       document.removeEventListener('visibilitychange', restore)
       window.removeEventListener('pageshow', restore)
+      window.removeEventListener('online', restore)
     }
   }, [reducedMotion, loadImageOnCanvas])
 
@@ -623,7 +627,21 @@ export function Team() {
             <canvas ref={canvasRef} className="absolute left-1/2 bottom-0 h-[calc(100%/0.86)] max-h-[calc(100vw_-_20px)] md:max-h-none aspect-square -translate-x-1/2" />
           </div>
         </div>
-        <div ref={descriptionsRef} className="team-track flex flex-col md:flex-row">
+        <div
+          ref={descriptionsRef}
+          className="team-track flex flex-col md:flex-row"
+          onFocus={(event) => {
+            if (!desktop || reducedMotion || !smoother || !event.target.matches(':focus-visible'))
+              return
+            const trigger = ScrollTrigger.getById('global')
+            const member = event.target.closest('.memberDescription')
+            if (!trigger || !member)
+              return
+            const index = Array.from(event.currentTarget.children).indexOf(member)
+            smoother.scrollTo(trigger.start + member.clientWidth * index, { immediate: true })
+            trigger.getTween()?.progress(1)
+          }}
+        >
           {team.map((member, index) => (
             <div key={member.name} className={`memberDescription ${team.length - 2 === index ? 'memberDescriptionEnd' : ''} flex justify-center lg:justify-start w-full md:w-[calc(42vw_-_20px)] lg:w-[calc(43.5vw_-_29px)] shrink-0 pt-6 md:pt-0`}>
               <div className="max-w-[264px] md:max-w-[180px] 2xl:max-w-[240px]">

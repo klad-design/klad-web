@@ -630,9 +630,7 @@ async function assertInitial(browser, options, label) {
       }
       await page.goto(`${baseURL}/pricing`)
       const initial = page.locator('[data-header-logo-initial]')
-      if (!disabled)
-        await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark')
-      await assertFallbackPixels(page, initial, disabled ? 'light' : 'dark', `${label}-${disabled ? 'no-js' : 'cached-dark'}`)
+      await assertFallbackPixels(page, initial, 'light', `${label}-${disabled ? 'no-js' : 'cached-dark'}`)
       assert.equal(await page.locator('[data-header-logo]').count(), 0, 'Initial artwork works before hydration')
       const link = page.getByRole('link', { name: 'Klad Syndicate home' })
       assert.equal(await link.isVisible(), true)
@@ -667,7 +665,6 @@ async function runLayout(browser, name, mobile) {
   }
   context.on('page', page => page.on('pageerror', error => recordError(page, error)))
   page.on('pageerror', error => recordError(page, error))
-  // Home scroll changes the persisted theme; keep the playback pixel reference in its own storage context.
   const autoplayContext = await browser.newContext(options)
   const autoplayPage = await autoplayContext.newPage()
   autoplayPage.on('pageerror', error => recordError(autoplayPage, error))

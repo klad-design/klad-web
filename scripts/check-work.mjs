@@ -81,6 +81,30 @@ try {
   }
   await serverRendered.close()
 
+  const slow = await browser.newPage({ baseURL })
+  let release
+  const held = new Promise(resolve => release = resolve)
+  await slow.route('**/images/circus/circus.avif', async (route) => {
+    await held
+    await route.continue()
+  })
+  await slow.route('**/images/linux-mint/linux-mint.avif', route => route.abort())
+  await slow.goto('/work', { waitUntil: 'domcontentloaded' })
+  await slow.waitForSelector('[data-header-logo]')
+  await slow.locator('[data-case-cover]').evaluate(image => image.decode())
+  await selected(slow, 'Datalane')
+  await slow.locator('[data-case-option][href="/work/circus"]').click()
+  await slow.waitForTimeout(300)
+  assert.ok(await slow.locator('[data-case-cover]').evaluate(image => image.naturalWidth && image.alt === 'Datalane poster' && Number(getComputedStyle(image.closest('.case-anim-target')).opacity) > 0.99))
+  release()
+  await selected(slow, 'Circus')
+  assert.ok(await slow.locator('[data-case-cover]').evaluate(image => image.naturalWidth > 0))
+  await slow.locator('[data-case-option][href="/work/linux-mint"]').click()
+  await selected(slow, 'Linux Mint')
+  await slow.getByText('View Linux Mint case study', { exact: true }).click()
+  await slow.waitForURL('**/work/linux-mint')
+  await slow.close()
+
   const desktop = await browser.newContext({ baseURL, viewport: { width: 1438, height: 820 } })
   await desktop.addInitScript(() => Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 1 }))
   const page = await desktop.newPage()

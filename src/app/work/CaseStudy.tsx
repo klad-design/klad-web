@@ -1,90 +1,74 @@
-'use client'
-
 import type { ReactNode } from 'react'
 
-import { useGSAP } from '@gsap/react'
-import { gsap } from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { useEffect, useRef, useState } from 'react'
-
+import { CaseLayout } from '@/app/work/CaseLayout'
+import { cases } from '@/app/work/cases'
 import { Button } from '@/components/ui/Button'
-import { useReducedMotion } from '@/components/useReducedMotion'
+import { TextBlur } from '@/components/ui/TextBlur'
 
-export function CaseStudy({ slug, closeHref, children }: { slug: string, closeHref: string, children: ReactNode }) {
-  const contentRef = useRef<HTMLElement>(null)
-  const closeRef = useRef<HTMLDivElement>(null)
-  const [footerVisible, setFooterVisible] = useState(false)
-  const reducedMotion = useReducedMotion()
+interface CaseStudyProps {
+  slug: typeof cases[number]['slug']
+  tags?: string[]
+  links: Record<string, string>
+  summary: Record<string, string>
+  children: ReactNode
+}
 
-  useEffect(() => {
-    const footer = contentRef.current?.querySelector('footer')
-    if (!footer)
-      return
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting && closeRef.current?.contains(document.activeElement))
-        footer.querySelector<HTMLAnchorElement>('a[aria-label="Close"]')?.focus({ preventScroll: true })
-      setFooterVisible(entry.isIntersecting)
-    })
-    observer.observe(footer)
-    return () => observer.disconnect()
-  }, [slug])
-
-  useGSAP((context) => {
-    // The live preference is available before the hydration snapshot updates.
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-      return
-    gsap.registerPlugin(ScrollTrigger)
-    // Let the router restore scroll before once-only reveals measure the new case.
-    const frame = requestAnimationFrame(() => context.add(() => {
-      const content = contentRef.current!
-      const sections = [...content.querySelectorAll<HTMLElement>('[data-case-reveal]')]
-      const incoming = [
-        ...content.querySelectorAll<HTMLElement>(':scope > header > div:not(:first-child)'),
-        // Animate inside the clip so the media stays above the page grain.
-        ...sections.map(section => section.querySelector<HTMLElement>('[data-case-media]') ?? section),
-      ].filter((element) => {
-        const rect = element.getBoundingClientRect()
-        return rect.top < window.innerHeight && rect.bottom > 0
-      })
-      sections.forEach((section) => {
-        const targets = section.querySelectorAll('img, video').length
-          ? section.querySelectorAll('img, video')
-          : section.firstElementChild
-        gsap.fromTo(targets, { opacity: 0.4, filter: 'blur(6px)' }, {
-          opacity: 1,
-          filter: 'blur(0px)',
-          ease: 'none',
-          scrollTrigger: {
-            trigger: section,
-            start: 'top 95%',
-            end: 'clamp(top 65%)',
-            scrub: true,
-            once: true,
-          },
-        })
-      })
-      gsap.fromTo(incoming, { opacity: 0, filter: 'blur(8px)', y: 24 }, {
-        opacity: 1,
-        filter: 'blur(0px)',
-        y: 0,
-        duration: 1.1,
-        stagger: 0.1,
-        ease: 'power3.out',
-        clearProps: 'opacity,filter,transform',
-        onComplete: () => ScrollTrigger.refresh(),
-      })
-    }))
-    return () => cancelAnimationFrame(frame)
-  }, { scope: contentRef, dependencies: [slug, reducedMotion], revertOnUpdate: true })
+export function CaseStudy({ slug, tags, links, summary, children }: CaseStudyProps) {
+  const index = cases.findIndex(project => project.slug === slug)
+  const project = cases[index]
+  const [industry, country, year, length] = project.info
+  const closeHref = `/work?case=${slug}`
+  const previous = <Button as="a" href={`/work/${cases[(index + 1) % cases.length].slug}`} label="Previous" />
+  const next = <Button as="a" href={`/work/${cases[(index + cases.length - 1) % cases.length].slug}`} label="Next" />
 
   return (
-    <>
-      <div ref={closeRef} className="case-close inverted-ui" hidden={footerVisible}>
+    <CaseLayout slug={slug} closeHref={closeHref}>
+      <header className="relative grid-container my-2.5 lg:gap-y-20 pb-10">
+        <div className="col-span-full flex gap-5 items-start justify-between md:justify-end md:gap-10 md:absolute md:top-0 md:right-0 lg:gap-[45px]">
+          {previous}
+          {next}
+        </div>
+
+        <div className="col-span-full mt-10 mb-12 md:mt-0 md:mb-24 lg:col-span-full lg:order-first">
+          <h1 className="text-nowrap text-[12vw] md:text-[60px] lg:text-[4vw] tracking-normal leading-[90%] uppercase -rotate-2 md:-mt-2.5 lg:-mt-5">
+            <TextBlur isBold>{project.title}</TextBlur>
+          </h1>
+        </div>
+
+        <div className="flex flex-col items-start gap-[5px] blur-regular uppercase p4 leading-none">
+          {(tags ?? project.tags).map(tag => <div key={tag}>{tag}</div>)}
+        </div>
+
+        <div className="flex flex-col items-start gap-[5px]">
+          {Object.entries(links).map(([label, href]) => <Button key={label} as="a" href={href} label={label} />)}
+        </div>
+
+        <div className="flex flex-col gap-5 mt-4 md:mt-0 md:gap-3 lg:col-start-4 lg:max-w-[180px]">
+          {Object.entries(summary).map(([label, text]) => (
+            <div key={label} className="flex flex-col gap-[3px]">
+              <h2 className="blur-regular uppercase p4">{label}</h2>
+              <div className="p5"><p>{text}</p></div>
+            </div>
+          ))}
+        </div>
+
+        <div className="flex flex-col gap-2.5 mt-4 md:mt-0 md:w-[130px] md:ml-auto lg:w-auto lg:ml-0">
+          {Object.entries({ Country: country, Industry: industry, Length: length, Year: year }).map(([label, value]) => (
+            <div key={label} className="flex flex-col gap-[3px]">
+              <h2 className="blur-regular uppercase p4">{label}</h2>
+              <div className="p5">{value}</div>
+            </div>
+          ))}
+        </div>
+      </header>
+
+      {children}
+
+      <footer className="flex justify-center gap-10">
+        {previous}
         <Button as="a" href={closeHref} label="Close" />
-      </div>
-      <main ref={contentRef} className="case-study pb-10">
-        {children}
-      </main>
-    </>
+        {next}
+      </footer>
+    </CaseLayout>
   )
 }

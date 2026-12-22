@@ -103,7 +103,13 @@ The Branding / Experience / Product reel moves each blurred strip with a 3D tran
 
 Page imprints retain only the two previous viewports: the newest at 50% opacity and the older at 30%, both blurred by 4px. New imprints dissolve over 800ms. Reduced-motion mode shows the settled layers immediately. Work keeps the imprints faint, and individual case pages hide them. The two layers survive reloads within the same tab. `test:imprints` checks the layer limit, dissolve, case-page exclusion, SVG capture, homepage loops, history navigation, and storage fallback in Chromium, Firefox or WebKit.
 
-Imprint capture freezes outgoing geometry and draws loaded media into buffers cropped to the visible area. The newest imprint enters at 70% opacity with a 2px blur and settles at 50% opacity with a 4px blur. PNG persistence encodes only the new layer asynchronously and reuses the older encoding. Stale saves cannot overwrite newer navigation history.
+Imprint capture freezes outgoing geometry and draws loaded media into buffers cropped to the visible area. The newest imprint enters at 70% opacity with a 2px blur and settles at 50% opacity with a 4px blur. The browser saves only the new layer, reuses the older encoding and clears stale history before writing. Stored images use full-quality WebP with a native PNG fallback and a maximum long edge of 1600px. Live transitions retain the full viewport resolution.
+
+## Datalane images
+
+The case loads AVIFs directly from `https://klad.b-cdn.net/datalane/case/`. Keep the originals for high-density screens. Full-width stills also have `-960.avif`, `-1600.avif` and `-2400.avif` versions. Paired and grid stills have a `-960.avif` version. Video posters use 1600px for full width and 960px for half width. The Work cover uses `preview.avif`.
+
+To replace an image, resize the original with Sharp at the widths above, preserving its aspect ratio. The current variants use AVIF quality 55, effort 5 and 4:4:4 chroma. Upload all versions together and verify the case with `pnpm test:cases`.
 
 ## Video assets
 

@@ -82,6 +82,12 @@ try {
   }
   const missing = await context.request.get('/seo-check-missing-page', { maxRedirects: 0 })
   assert.equal(missing.status(), 404, 'Unknown pages must keep their real 404 status')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await page.locator('header summary').click()
+  assert.deepEqual(await page.locator('header nav a:visible').evaluateAll(links => links.map(link => link.pathname)), ['/', '/work', '/process', '/expectations', '/pricing'])
+  await page.locator('header nav a[href="/work"]:visible').click()
+  await page.waitForURL('**/work')
   await context.close()
 
   const interactive = await browser.newContext({ baseURL, viewport: { width: 1440, height: 900 } })
@@ -98,6 +104,8 @@ try {
     circus.click({ modifiers: ['ControlOrMeta'] }),
   ])
   await popup.waitForURL('**/work/circus')
+  await popup.waitForFunction(() => document.documentElement.dataset.theme === 'dark')
+  assert.equal(await work.locator('html').getAttribute('data-theme'), 'light', 'Case themes stay in their own tab')
   assert.match(work.url(), /\/work\?case=circus$/, 'Opening a case in a new tab must not navigate the portfolio')
   await interactive.close()
   console.log(`${type.name()}: canonicals, server-rendered project links, team cross-links with mini-portraits, Launch video and permanent redirects passed.`)

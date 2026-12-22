@@ -97,7 +97,10 @@ try {
     assert.equal(await page.locator('main video').count(), datalaneVideos.length)
     const images = await page.locator('[data-case-media] img').evaluateAll(images => images.map(img => [img.src, img.srcset]))
     assert.equal(images.length, 39)
-    assert.ok(images.every(([src, srcset]) => src.startsWith(`${datalaneMedia}/`) && src.endsWith('.avif') && !srcset), 'Datalane images must bypass Next image optimization')
+    assert.ok(images.every(([src, srcset]) => src.startsWith(`${datalaneMedia}/`) && src.endsWith('.avif') && srcset.includes('-960.avif 960w') && srcset.split(', ').every(candidate => candidate.startsWith(`${datalaneMedia}/`))), 'All Datalane candidates must use Bunny')
+    const first = page.locator('[data-case-media] img').first()
+    await first.evaluate(image => image.decode())
+    assert.equal(await first.evaluate(image => image.currentSrc), `${datalaneMedia}/1-${width === 390 ? 960 : 1600}.avif`)
     assert.ok(await page.locator('main video[src]').count() < 2, 'Datalane videos must load lazily')
 
     const close = page.locator('.case-close')
@@ -130,7 +133,7 @@ try {
     assert.equal(await textSection.locator(':scope > div').evaluate(el => getComputedStyle(el).filter), 'blur(0px)')
 
     for (const [clip, poster] of datalaneVideos) {
-      const posterURL = `${datalaneMedia}/${poster}.avif`
+      const posterURL = `${datalaneMedia}/${poster}-${poster.includes('-') ? 960 : 1600}.avif`
       const video = page.locator(`video[poster="${posterURL}"]`)
       await video.scrollIntoViewIfNeeded()
       await page.waitForFunction((poster) => {
@@ -141,7 +144,7 @@ try {
       assert.ok(await video.evaluate(el => el.muted && el.loop && el.playsInline && !el.controls && el.preload === 'none'))
     }
     assert.equal(await page.getByRole('link', { name: 'Open video', exact: true }).count(), 0)
-    const collage = page.locator('[data-case-reveal]').filter({ has: page.locator(`video[poster="${datalaneMedia}/12-top-left.avif"]`) })
+    const collage = page.locator('[data-case-reveal]').filter({ has: page.locator(`video[poster="${datalaneMedia}/12-top-left-960.avif"]`) })
     const tiles = await collage.locator('img, video').evaluateAll(elements => elements.map(el => el.getBoundingClientRect().toJSON()))
     assert.equal(tiles.length, 4)
     assert.ok(Math.abs(tiles[0].y - tiles[1].y) < 1 && Math.abs(tiles[1].x - tiles[0].x - tiles[0].width) < 1, 'Collage top row must retain two adjacent panels')
@@ -186,6 +189,8 @@ try {
     const response = await replaceDocument(page, () => page.goto(`/work/${slug}`))
     assert.equal(response.status(), 200, `${slug}: published case must remain available`)
     assert.equal(await page.getByRole('main').count(), 1)
+    const labels = await page.locator('main video').evaluateAll(videos => videos.map(video => video.getAttribute('aria-label')))
+    assert.ok(labels.every(Boolean) && new Set(labels).size === labels.length, `${slug} videos need distinct accessible names`)
     assert.equal(await page.locator('.case-close a').count(), 1)
     assert.equal(await page.locator('main > footer a[aria-label="Close"]').count(), 1)
     assert.ok(await page.locator('[data-case-reveal] img, [data-case-reveal] video').evaluateAll(elements => elements.every(el => getComputedStyle(el).filter === 'none' && getComputedStyle(el).opacity === '1')), 'Reduced motion must keep case media clear and visible')

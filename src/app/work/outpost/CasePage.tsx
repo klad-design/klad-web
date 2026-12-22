@@ -29,7 +29,7 @@ const sections = [
   { type: 'media', images: [{ src: '/images/outpost/02.avif', width: 3440, height: 2052, alt: 'Outpost wordmark and striped symbol on charcoal' }] },
   { type: 'media', images: [{ src: '/images/outpost/03.avif', video: '02', width: 3440, height: 978, alt: 'Outpost striped brand animation still' }] },
   { type: 'text', align: 'center', paragraphs: [introCopy] },
-  { type: 'media', images: [{ src: '/images/outpost/04.avif', video: '01', width: 3440, height: 1934, alt: 'Outpost brand motion frame' }] },
+  { type: 'media', images: [{ src: '/images/outpost/04.avif', video: '01', width: 3440, height: 1934, alt: 'Outpost campaign with the message Wherever you’re going, we’re already there' }] },
   { type: 'media', images: [{ src: '/images/outpost/05-left.avif', width: 1720, height: 1720, alt: 'Stepped diagonal Outpost brand pattern' }, { src: '/images/outpost/05-right.avif', width: 1720, height: 1720, alt: 'Hand writing beside a calculator and dollar bills on pale green' }] },
   { type: 'media', images: [{ src: '/images/outpost/06.avif', video: '03', width: 3440, height: 2052, alt: 'Outpost striped pattern in 3D' }] },
   { type: 'text', align: 'right', paragraphs: [teamCopy] },
@@ -37,7 +37,7 @@ const sections = [
   { type: 'media', images: [{ src: '/images/outpost/08-left.avif', video: '19', width: 1720, height: 1720, alt: 'Wherever you’re going, we’re already there Outpost poster' }, { src: '/images/outpost/08-right.avif', width: 1720, height: 1720, alt: 'Coloured cables connected to a network switch' }] },
   { type: 'media', images: [{ src: '/images/outpost/09.avif', width: 3440, height: 2052, alt: 'Outpost campaign featuring an athlete on a running track' }] },
   { type: 'text', align: 'center', paragraphs: [introCopy] },
-  { type: 'media', images: [{ src: '/images/outpost/10.avif', video: '05', width: 3440, height: 1934, alt: 'Outpost brand motion frame' }] },
+  { type: 'media', images: [{ src: '/images/outpost/10.avif', video: '05', width: 3440, height: 1934, alt: 'Outpost campaign posters and branded stationery' }] },
   { type: 'media', images: [{ src: '/images/outpost/11-left.avif', width: 1720, height: 1720, alt: 'Outpost branded dollar bills on pale blue' }, { src: '/images/outpost/11-right.avif', width: 1720, height: 1720, alt: 'Outpost email signature in a message compose window' }] },
   { type: 'media', images: [{ src: '/images/outpost/12.avif', video: '04', width: 3440, height: 2052, alt: 'Outpost website introduction with stepped brand graphics' }] },
   { type: 'media', images: [{ src: '/images/outpost/13.avif', width: 3440, height: 1936, alt: 'Diagram showing the Outpost embedded Tax of Record model' }] },
@@ -156,6 +156,7 @@ export function CasePage() {
                     ? (
                         <div key={image.src} style={{ aspectRatio: `${image.width} / ${image.height}` }}>
                           <CaseVideo
+                            label={image.alt}
                             src={`https://klad.b-cdn.net/outpost/case/${image.video}.webm`}
                             poster={image.src}
                             className={image.video === '13' ? 'size-full object-contain bg-[#262626]' : 'size-full object-cover'}

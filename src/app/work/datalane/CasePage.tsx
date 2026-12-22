@@ -1,11 +1,7 @@
-import Image from 'next/image'
-
 import { CaseStudy } from '@/app/work/CaseStudy'
 import { datalaneMedia } from '@/app/work/datalane/media'
-import { SectionMedia, SectionText } from '@/app/work/sections'
-import { Button } from '@/components/ui/Button'
+import { mediaSizes, SectionMedia, SectionText } from '@/app/work/sections'
 import { CaseVideo } from '@/components/ui/CaseVideo'
-import { TextBlur } from '@/components/ui/TextBlur'
 
 const sections = [
   { type: 'media', src: '1.avif', width: 3440, height: 2200, alt: 'Datalane website hero with a blue network and the headline Scraping the mess isn’t enough' },
@@ -64,105 +60,63 @@ const sections = [
   { type: 'media', src: '41.avif', width: 3440, height: 1934, alt: 'Audience watching a Datalane presentation with a blue Thanks screen' },
 ] as const
 
+interface MediaProps {
+  image: { src: string, width: number, height: number, alt: string, video?: string }
+  layout: 'media' | 'pair' | 'grid'
+}
+
+function Media({ image, layout }: MediaProps) {
+  const { src, width, height, alt, video } = image
+  const original = `${datalaneMedia}/${src}`
+  const variant = (size: number) => original.replace('.avif', `-${size}.avif`)
+  if (video) {
+    return (
+      <div style={{ aspectRatio: `${width} / ${height}` }}>
+        <CaseVideo label={alt} src={`${datalaneMedia}/F%20${video}.mp4`} poster={variant(layout === 'media' ? 1600 : 960)} className="size-full object-cover" />
+      </div>
+    )
+  }
+
+  const widths = layout === 'media' ? [960, 1600, 2400] : [960]
+  const srcSet = [...widths.map(size => `${variant(size)} ${size}w`), `${original} ${width}w`].join(', ')
+  // Explicit sizes avoid retaining detached lazy images in Chromium.
+  const sizes = layout === 'media' ? mediaSizes : layout === 'grid' ? '50vw' : '(min-width: 768px) 50vw, calc(100vw - 20px)'
+  // eslint-disable-next-line next/no-img-element
+  return <img className="w-full" loading="lazy" decoding="async" src={original} srcSet={srcSet} sizes={sizes} alt={alt} width={width} height={height} />
+}
+
 export function CasePage() {
   return (
-    <CaseStudy slug="datalane" closeHref="/work?case=datalane">
-      <header className="relative grid-container my-2.5 lg:gap-y-20 pb-10">
-        <div className="col-span-full flex gap-5 items-start justify-between md:justify-end md:gap-10 md:absolute md:top-0 md:right-0 lg:gap-[45px]">
-          <Button as="a" href="/work/circus" label="Previous" />
-          <Button as="a" href="/work/chainviz" label="Next" />
-        </div>
+    <CaseStudy
+      slug="datalane"
+      links={{
+        'Website': 'https://www.datalane.com/',
+        'Behance': 'https://www.behance.net/gallery/258281553/Datalane',
+        'Launch video': 'https://www.linkedin.com/posts/davidpattersoncole_today-we-are-launching-datalane-deployed-ugcPost-7528108677816512513-Xbte',
+      }}
+      summary={{
+        Task: 'Datalane had technology for finding and organising local-business data, but no established brand or website. It needed to earn enterprise buyers’ trust and stand apart from Clay’s more playful approach.',
+        Solution: 'Klad designed Datalane’s complete brand identity, website and product experience. The system centres on a dot, representing a data point and a business on a map.',
+      }}
+    >
 
-        <div className="col-span-full mt-10 mb-12 md:mt-0 md:mb-24 lg:col-span-full lg:order-first">
-          <h1 className="text-nowrap text-[12vw] md:text-[60px] lg:text-[4vw] tracking-normal leading-[90%] uppercase -rotate-2 md:-mt-2.5 lg:-mt-5">
-            <TextBlur isBold>Datalane</TextBlur>
-          </h1>
-        </div>
-
-        <div className="flex flex-col items-start gap-[5px] blur-regular uppercase p4 leading-none">
-          <div>Branding</div>
-          <div>Sound &amp; motion</div>
-          <div>Web</div>
-        </div>
-
-        <div className="flex flex-col items-start gap-[5px]">
-          <Button as="a" href="https://www.datalane.com/" label="Website" />
-          <Button as="a" href="https://www.behance.net/gallery/258281553/Datalane" label="Behance" />
-          <Button as="a" href="https://www.linkedin.com/posts/davidpattersoncole_today-we-are-launching-datalane-deployed-ugcPost-7528108677816512513-Xbte" label="Launch video" />
-        </div>
-
-        <div className="flex flex-col gap-5 mt-4 md:mt-0 md:gap-3 lg:col-start-4 lg:max-w-[180px]">
-          <div className="flex flex-col gap-[3px]">
-            <h2 className="blur-regular uppercase p4">Task</h2>
-            <div className="p5">
-              <p>Datalane had technology for finding and organising local-business data, but no established brand or website. It needed to earn enterprise buyers’ trust and stand apart from Clay’s more playful approach.</p>
-            </div>
-          </div>
-          <div className="flex flex-col gap-[3px]">
-            <h2 className="blur-regular uppercase p4">Solution</h2>
-            <div className="p5">
-              <p>Klad designed Datalane’s complete brand identity, website and product experience. The system centres on a dot, representing a data point and a business on a map.</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-2.5 mt-4 md:mt-0 md:w-[130px] md:ml-auto lg:w-auto lg:ml-0">
-          <div className="flex flex-col gap-[3px]">
-            <h2 className="blur-regular uppercase p4">Country</h2>
-            <div className="p5">USA</div>
-          </div>
-          <div className="flex flex-col gap-[3px]">
-            <h2 className="blur-regular uppercase p4">Industry</h2>
-            <div className="p5">GTM &amp; Data</div>
-          </div>
-          <div className="flex flex-col gap-[3px]">
-            <h2 className="blur-regular uppercase p4">Length</h2>
-            <div className="p5">10 months</div>
-          </div>
-          <div className="flex flex-col gap-[3px]">
-            <h2 className="blur-regular uppercase p4">Year</h2>
-            <div className="p5">2025</div>
-          </div>
-        </div>
-      </header>
-
-      {sections.map(section => section.type === 'media'
+      {sections.map(section => section.type === 'text'
         ? (
-            <SectionMedia key={section.src}>
-              {'video' in section
-                ? (
-                    <div style={{ aspectRatio: `${section.width} / ${section.height}` }}>
-                      <CaseVideo src={`${datalaneMedia}/F%20${section.video}.mp4`} poster={`${datalaneMedia}/${section.src}`} className="size-full object-cover" />
-                    </div>
-                  )
-                : <Image unoptimized className="w-full" src={`${datalaneMedia}/${section.src}`} alt={section.alt} width={section.width} height={section.height} />}
-            </SectionMedia>
+            <SectionText key={section.paragraphs[0]} align={section.align}>
+              {section.paragraphs.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
+            </SectionText>
           )
-        : section.type === 'pair' || section.type === 'grid'
-          ? (
-              <SectionMedia key={section.images[0].src}>
-                <div className={section.type === 'grid' ? 'grid grid-cols-2' : 'grid md:grid-cols-2'}>
-                  {section.images.map(image => 'video' in image
-                    ? (
-                        <div key={image.src} style={{ aspectRatio: `${image.width} / ${image.height}` }}>
-                          <CaseVideo src={`${datalaneMedia}/F%20${image.video}.mp4`} poster={`${datalaneMedia}/${image.src}`} className="size-full object-cover" />
-                        </div>
-                      )
-                    : <Image key={image.src} unoptimized className="w-full" src={`${datalaneMedia}/${image.src}`} alt={image.alt} width={image.width} height={image.height} />)}
-                </div>
-              </SectionMedia>
-            )
-          : (
-              <SectionText key={section.paragraphs[0]} align={section.align}>
-                {section.paragraphs.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
-              </SectionText>
-            ))}
-
-      <footer className="flex justify-center gap-10">
-        <Button as="a" href="/work/circus" label="Previous" />
-        <Button as="a" href="/work?case=datalane" label="Close" />
-        <Button as="a" href="/work/chainviz" label="Next" />
-      </footer>
+        : (
+            <SectionMedia key={section.type === 'media' ? section.src : section.images[0].src}>
+              {section.type === 'media'
+                ? <Media image={section} layout={section.type} />
+                : (
+                    <div className={section.type === 'grid' ? 'grid grid-cols-2' : 'grid md:grid-cols-2'}>
+                      {section.images.map(image => <Media key={image.src} image={image} layout={section.type} />)}
+                    </div>
+                  )}
+            </SectionMedia>
+          ))}
     </CaseStudy>
   )
 }

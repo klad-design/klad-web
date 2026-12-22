@@ -6,95 +6,14 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 
-import { datalaneMedia } from '@/app/work/datalane/media'
+import { cases } from '@/app/work/cases'
 import { Button } from '@/components/ui/Button'
 import { TextBlur } from '@/components/ui/TextBlur'
 import { useMediaQuery } from '@/components/useMediaQuery'
 import { useReducedMotion } from '@/components/useReducedMotion'
 
-const cases = [
-  {
-    title: 'Datalane',
-    info: ['GTM & Data', 'USA', '2025', '10 months'],
-    tags: ['Branding', 'Sound & motion', 'Web'],
-    image: `${datalaneMedia}/preview.avif`,
-    link: '/work/datalane',
-    description: () => (
-      <>
-        <p>Datalane had technology for finding and organising local-business data, but no established brand or website. It needed to earn enterprise buyers’ trust and stand apart from Clay’s more playful approach.</p>
-        <p>Klad designed Datalane’s complete brand identity, website and product experience. The system centres on a dot, representing a data point and a business on a map.</p>
-      </>
-    ),
-  },
-  {
-    title: 'Circus',
-    info: ['Robotics', 'Germany', '2024', '6 weeks'],
-    tags: ['Web design', '3D & Motion', 'Webflow'],
-    image: '/images/circus/circus.avif',
-    link: '/work/circus',
-    description: () => (
-      <>
-        <p>After rebranding, Circus Group needed a full revamp of their website to match the new visual language of the company.</p>
-        <p>We've completely redesigned the client’s existing website, adding a strong product focus with 3D visualisation of the robot and motion design.</p>
-      </>
-    ),
-  },
-  {
-    title: 'Stars+Honey',
-    info: ['Food & Beverage', 'United States', '2026', '20 weeks'],
-    tags: ['Product 3D', 'Brand motion', 'Packaging'],
-    image: '/images/stars-honey/s+h.avif',
-    link: '/work/stars-honey',
-    description: () => (
-      <>
-        <p>Stars+Honey needed product visuals for regular social content, new flavors and seasonal campaigns.</p>
-        <p>We modelled wrapped bars, unwrapped bars and packaging, with ingredient renders and animations for each flavor.</p>
-      </>
-    ),
-  },
-  {
-    title: 'Linux Mint',
-    info: ['Open-source software', 'Worldwide', '2024', '3 weeks'],
-    tags: ['Brand identity', 'UI/UX', 'Brand motion'],
-    image: '/images/linux-mint/linux-mint.avif',
-    link: '/work/linux-mint',
-    description: () => (
-      <>
-        <p>An independent visual identity concept for Linux Mint, covering the logo, colors, typography, website and desktop interface.</p>
-        <p>We proposed a consistent design foundation built around Mint’s existing character.</p>
-      </>
-    ),
-  },
-  {
-    title: 'Shareio',
-    info: ['Creator economy & Web3', 'United States', '2025', '9 weeks'],
-    tags: ['Branding', '3D & Motion', 'UI/UX'],
-    image: '/images/shareio/shareio.avif',
-    link: '/work/shareio',
-    description: () => (
-      <>
-        <p>Product launch with a strict two-month deadline. No visual assets, no copy and a wide range of use cases to cover. The brand had to feel authentic, creator-first and flexible enough to grow fast.</p>
-        <p>We've created identity driven by parametrised motion. Expressive typography layered with 3D elements, shaped into a cohesive system across web and product.</p>
-      </>
-    ),
-  },
-  {
-    title: 'Chainviz',
-    info: ['Web3 & Blockchain', 'Turkey', '2022', '19 weeks'],
-    tags: ['UI/UX', 'Brand identity', '3d'],
-    image: '/images/chainviz/chainviz.avif',
-    link: '/work/chainviz',
-    description: () => (
-      <>
-        <p>W3F funded project to create a realtime WebGL Polkadot and Kusama validator ecosystem visualisation, including parachain views and validator explorer.</p>
-        <p>We've created a brand concept suitable for a minimalistic data visualisation. Developed a 3D model to display the validator space. Assembled panel-based web app UI/UX.</p>
-      </>
-    ),
-  },
-]
-
 function getCaseIndex(project: string | null | undefined) {
-  return Math.max(0, cases.findIndex(({ link }) => link === `/work/${project}`))
+  return Math.max(0, cases.findIndex(({ slug }) => slug === project))
 }
 
 export default function WorkPage({ initialCase }: { initialCase?: string }) {
@@ -107,9 +26,11 @@ export default function WorkPage({ initialCase }: { initialCase?: string }) {
   const wheel = useRef({ delta: 0, lastDelta: 0, lastEvent: -Infinity, lastStep: -Infinity, falling: 0, coasting: false, timer: 0 })
   const selection = useRef(getCaseIndex(initialCase))
   const current = useRef(getCaseIndex(initialCase))
+  const posters = useRef<HTMLImageElement[]>([])
   const transitioning = useRef(false)
   const transitionSource = useRef<'select' | 'swipe' | 'wheel' | 'key'>('select')
   const [activeIndex, setActiveIndex] = useState(() => getCaseIndex(initialCase))
+  const [failedPoster, setFailedPoster] = useState<string>()
   const reducedMotion = useReducedMotion()
   const desktop = useMediaQuery('(min-width: 768px)')
 
@@ -136,10 +57,14 @@ export default function WorkPage({ initialCase }: { initialCase?: string }) {
 
   // Warm posters so queued transitions don't wait on a new download.
   useEffect(() => {
-    cases.forEach(({ image }) => {
+    posters.current = cases.map(({ image }) => {
       const img = new window.Image()
       img.src = image
+      return img
     })
+    return () => {
+      posters.current = []
+    }
   }, [])
 
   useEffect(() => {
@@ -227,8 +152,14 @@ export default function WorkPage({ initialCase }: { initialCase?: string }) {
     }
   }, { dependencies: [activeIndex, reducedMotion] })
 
-  function advance() {
-    if (transitioning.current || selection.current === current.current)
+  function nextIndex() {
+    return transitionSource.current === 'select'
+      ? selection.current
+      : current.current + Math.sign(selection.current - current.current)
+  }
+
+  const showCase = contextSafe((index: number, poster: HTMLImageElement) => {
+    if (transitioning.current || posters.current[index] !== poster || index !== nextIndex() || index === current.current)
       return
     transitioning.current = true
     gsap.killTweensOf('.case-anim-target')
@@ -237,10 +168,7 @@ export default function WorkPage({ initialCase }: { initialCase?: string }) {
       duration: reducedMotion ? 0 : transitionSource.current === 'select' ? 0.1 : 0.08,
       ease: 'power1.in',
       onComplete: () => {
-        const index = transitionSource.current === 'select'
-          ? selection.current
-          : current.current + Math.sign(selection.current - current.current)
-        if (index === current.current) {
+        if (index !== nextIndex()) {
           gsap.to('.case-anim-target', {
             opacity: 1,
             duration: reducedMotion ? 0 : 0.12,
@@ -253,11 +181,23 @@ export default function WorkPage({ initialCase }: { initialCase?: string }) {
         }
         current.current = index
         const url = new URL(window.location.href)
-        url.searchParams.set('case', cases[index].link.split('/').pop()!)
+        url.searchParams.set('case', cases[index].slug)
         window.history.replaceState(null, '', url)
         setActiveIndex(index)
       },
     })
+  })
+
+  function advance() {
+    if (transitioning.current || selection.current === current.current)
+      return
+    const index = nextIndex()
+    const poster = posters.current[index]
+    if (!poster)
+      return
+    // Leave the current project visible until the next cover is ready to paint.
+    // Let the visible image retry a failed preload.
+    void poster.decode().catch(() => {}).then(() => showCase(index, poster))
   }
 
   const handleCaseChange = contextSafe((index: number, source: 'select' | 'swipe' | 'wheel' | 'key' = 'select') => {
@@ -405,11 +345,11 @@ export default function WorkPage({ initialCase }: { initialCase?: string }) {
             ref={menuRef}
             className="overflow-x-auto overflow-y-hidden scroll-px-2.5 py-1 -my-1 md:overflow-visible md:py-0 md:my-0 flex gap-4 -mx-2.5 px-2.5 md:mx-0 md:px-0 md:items-start md:gap-[3px] md:flex-col md:sticky md:top-[100px] lg:top-2.5"
           >
-            {cases.map(({ title, link }, index) => (
+            {cases.map(({ title, slug }, index) => (
               <Button
                 key={title}
                 as="a"
-                href={link}
+                href={`/work/${slug}`}
                 data-case-option
                 prefetch={false}
                 label={title}
@@ -441,7 +381,7 @@ export default function WorkPage({ initialCase }: { initialCase?: string }) {
         >
           <Link
             className="absolute inset-0 touch-pan-y touch-pinch-zoom select-none [-webkit-touch-callout:none]"
-            href={cases[activeIndex].link}
+            href={`/work/${cases[activeIndex].slug}`}
             aria-label={`View ${cases[activeIndex].title} case study`}
             onPointerDown={(event) => {
               if (event.pointerType === 'mouse')
@@ -470,15 +410,21 @@ export default function WorkPage({ initialCase }: { initialCase?: string }) {
               suppressClick.current = false
             }}
           >
-            <Image
-              data-case-cover
-              className="size-full object-cover"
-              src={cases[activeIndex].image}
-              alt={`${cases[activeIndex].title} poster`}
-              fill
-              unoptimized
-              draggable={false}
-            />
+            {failedPoster === cases[activeIndex].image
+              ? <span className="grid size-full place-items-center uppercase">{`View ${cases[activeIndex].title} case study`}</span>
+              : (
+                  <Image
+                    data-case-cover
+                    className="size-full object-cover"
+                    src={cases[activeIndex].image}
+                    alt={`${cases[activeIndex].title} poster`}
+                    onError={() => setFailedPoster(cases[activeIndex].image)}
+                    onLoad={() => setFailedPoster(undefined)}
+                    fill
+                    unoptimized
+                    draggable={false}
+                  />
+                )}
           </Link>
 
           <div
@@ -498,13 +444,13 @@ export default function WorkPage({ initialCase }: { initialCase?: string }) {
             {cases[activeIndex].tags.map(tag => <span key={tag}>{tag}</span>)}
           </div>
           <div className="p5 antialiased flex flex-col gap-4 mt-[30px] md:gap-2 md:mt-4">
-            {cases[activeIndex].description()}
+            {cases[activeIndex].description.map(text => <p key={text}>{text}</p>)}
           </div>
         </div>
 
         {/* Link */}
         <div className="col-span-full mt-8 md:mt-0 md:col-start-4 md:col-end-5 lg:hidden">
-          <Button as="a" href={cases[activeIndex].link} label="View case" />
+          <Button as="a" href={`/work/${cases[activeIndex].slug}`} label="View case" />
         </div>
       </div>
     </main>

@@ -11,7 +11,19 @@ const storageKey = 'klad-page-imprints-v4'
 
 function encode(canvas: HTMLCanvasElement) {
   return new Promise<string>((resolve, reject) => {
-    canvas.toBlob((blob) => {
+    // Only shrink the stored copy. The live transition uses the full viewport.
+    let source = canvas
+    const scale = 1600 / Math.max(canvas.width, canvas.height)
+    if (scale < 1) {
+      source = document.createElement('canvas')
+      source.width = Math.max(1, Math.round(canvas.width * scale))
+      source.height = Math.max(1, Math.round(canvas.height * scale))
+      const context = source.getContext('2d')
+      if (!context)
+        throw new Error('Imprint resize failed')
+      context.drawImage(canvas, 0, 0, source.width, source.height)
+    }
+    source.toBlob((blob) => {
       if (!blob) {
         reject(new Error('Imprint encoding failed'))
         return
@@ -20,7 +32,7 @@ function encode(canvas: HTMLCanvasElement) {
       reader.onload = () => resolve(reader.result as string)
       reader.onerror = () => reject(reader.error)
       reader.readAsDataURL(blob)
-    })
+    }, 'image/webp', 1)
   })
 }
 
@@ -54,7 +66,7 @@ export function PageImprints() {
       const saved: unknown = JSON.parse(sessionStorage.getItem(storageKey) || '[]')
       if (Array.isArray(saved)) {
         mergeRef.current = Promise.all(saved.slice(0, 2).map(async (src, index) => {
-          if (typeof src !== 'string' || !src.startsWith('data:image/png;base64,'))
+          if (typeof src !== 'string' || !/^data:image\/(?:png|webp);base64,/.test(src))
             return
           const image = new Image()
           image.src = src
@@ -137,11 +149,18 @@ export function PageImprints() {
         const context = canvas.getContext('2d')
         if (context) {
           context.drawImage(snapshot, 0, 0)
-          const saved = [encode(canvas), ...encodedRef.current.slice(0, 1)]
+          // Invalidate stale history before encoding, including on quota failure.
+          try {
+            sessionStorage.removeItem(storageKey)
+          }
+          catch {
+            // Private browsing can disable storage.
+          }
+          const saved = [encode(canvas).catch(() => ''), ...encodedRef.current.slice(0, 1)]
           encodedRef.current = saved
-          void Promise.all(saved).then((sources) => {
-            if (encodedRef.current === saved && canvas.isConnected)
-              sessionStorage.setItem(storageKey, JSON.stringify(sources))
+          void Promise.all(saved).then(([latest, previous]) => {
+            if (latest && encodedRef.current === saved && canvas.isConnected)
+              sessionStorage.setItem(storageKey, JSON.stringify(previous ? [latest, previous] : [latest]))
           }).catch(() => {
             // A full or unavailable store must never interrupt navigation.
           })

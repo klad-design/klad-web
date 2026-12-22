@@ -131,6 +131,15 @@ function HeaderContent({ pathname }: { pathname: string }) {
       }}
     >
       <div className="relative flex lg:flex-col-reverse justify-between items-start lg:h-full lg:w-[130px]">
+        <noscript>
+          <style>{'.site-header button[aria-haspopup="dialog"] { display: none }'}</style>
+          <details className="md:hidden mt-1.5 bg-gray p-2">
+            <summary>Menu</summary>
+            <nav className="flex flex-col gap-3 pt-3">
+              {menu.map(({ title, link }) => <Link key={link} href={link}>{title}</Link>)}
+            </nav>
+          </details>
+        </noscript>
         <Dialog.Root open={isOpenMenu} onOpenChange={setIsOpenMenu}>
           <Dialog.Trigger asChild>
             <Button className="md:hidden mt-1.5" label="Menu" />

@@ -7,7 +7,6 @@ import { useGSAP } from '@gsap/react'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { ReactLenis, useLenis } from 'lenis/react'
-import { useTheme } from 'next-themes'
 import { usePathname } from 'next/navigation'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 
@@ -21,10 +20,8 @@ interface SmoothScrollProps {
 export function SmoothScroll({ children }: SmoothScrollProps) {
   const lenisRef = useRef<LenisRef>(null)
   const pathname = usePathname()
-  const { setTheme } = useTheme()
   const reducedMotion = useReducedMotion()
   const homeLoop = useHomeLoop()
-  const themePathRef = useRef<string | null>(null)
   const previousScrollRef = useRef(0)
   const hasLoopedRef = useRef(false)
 
@@ -89,12 +86,9 @@ export function SmoothScroll({ children }: SmoothScrollProps) {
     previousScrollRef.current = lenis.scroll
   })
 
-  useEffect(() => {
-    if (themePathRef.current === pathname)
-      return
-    themePathRef.current = pathname
-    setTheme(pathname.startsWith('/work/') ? 'dark' : 'light')
-  }, [pathname, setTheme])
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = pathname.startsWith('/work/') ? 'dark' : 'light'
+  }, [pathname])
 
   useEffect(() => {
     function update(time: number) {
@@ -155,7 +149,7 @@ export function SmoothScroll({ children }: SmoothScrollProps) {
       ref={lenisRef}
       options={{ autoRaf: false, lerp: 0.1, smoothWheel: !reducedMotion, infinite: pathname === '/' && homeLoop }}
     >
-      <div className={pathname === '/work' ? 'overflow-clip' : 'overflow-hidden'} data-page-content data-case-page={pathname.startsWith('/work/') || undefined}>
+      <div className={pathname === '/' || pathname === '/work' ? 'overflow-clip' : 'overflow-hidden'} data-page-content data-case-page={pathname.startsWith('/work/') || undefined}>
         {children}
       </div>
     </ReactLenis>

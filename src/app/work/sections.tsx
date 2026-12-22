@@ -2,6 +2,8 @@ import type { ReactNode } from 'react'
 
 import clsx from 'clsx'
 
+export const mediaSizes = '(min-width: 1536px) calc(100vw - 200px), (min-width: 1024px) calc(100vw - 150px), (min-width: 768px) calc(100vw - 80px), calc(100vw - 20px)'
+
 export function SectionMedia({ children }: { children: ReactNode }) {
   return (
     <section data-case-reveal className="py-5 px-2.5 md:py-[30px] md:px-10 lg:px-[75px] 2xl:px-[100px]">
