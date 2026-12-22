@@ -63,7 +63,7 @@ try {
     assert.ok(await page.locator('[data-page-noise]').evaluate((noise) => {
       const style = getComputedStyle(noise)
       const bounds = noise.getBoundingClientRect()
-      return style.position === 'fixed' && Math.abs(Number.parseFloat(style.backgroundPositionY) + scrollY % 150) < 0.01
+      return style.position === 'fixed' && Math.abs(Number.parseFloat(noise.firstElementChild.style.translate.split(' ')[1]) + scrollY % 150) < 0.01
         && bounds.top === 0 && bounds.left === 0 && bounds.width === innerWidth && bounds.height === innerHeight
     }), 'Grain must cover only the viewport while preserving its document-relative tile phase')
     const refreshingBlur = await page.evaluate(async (refresh) => {
@@ -114,7 +114,24 @@ try {
         assert.ok(Math.abs(restoredBlur - normalBlur) < 1, `${label}: restored heading blur must match a normal scroll to the same position`)
       }
 
-      await page.mouse.wheel(0, -200)
+      // Let the first reverse gesture finish before the map releases the load event.
+      const map = Promise.withResolvers()
+      await page.route('**/*world*.svg*', async (route) => {
+        await map.promise
+        await route.continue()
+      })
+      await replaceDocument(page, () => page.reload({ waitUntil: 'domcontentloaded' }))
+      await page.waitForFunction(() => document.documentElement.classList.contains('lenis') && document.querySelector('#team')?.closest('.pin-spacer'))
+      assert.equal(await page.evaluate(() => document.readyState), 'interactive')
+      await page.mouse.wheel(0, -40)
+      await page.waitForFunction(() => scrollY > document.documentElement.scrollHeight - innerHeight - 50)
+      await settledScroll()
+      map.resolve()
+      await page.waitForLoadState('load')
+      await page.unroute('**/*world*.svg*')
+      await settledScroll()
+      assert.ok(await page.evaluate(() => Math.abs(document.documentElement.scrollHeight - innerHeight - scrollY - 40) <= 2), 'Loading must not undo the first upward scroll')
+      await page.mouse.wheel(0, -160)
       await page.waitForFunction(() => scrollY > document.documentElement.scrollHeight - innerHeight - 300)
       await page.waitForTimeout(1200)
       await page.waitForFunction(() => Number(document.querySelector('.home-loop h1 .textBlur').style.getPropertyValue('--value')) < -1)
@@ -154,6 +171,11 @@ try {
       assert.equal(await page.locator('.team-track').evaluate(el => getComputedStyle(el).clipPath), 'none')
       assert.equal(await page.locator('.home-loop').evaluate(el => getComputedStyle(el).overflow), 'visible')
       await reloadRestored('From the selected Team member')
+      await page.evaluate(() => window.scrollTo(0, 0))
+      await replaceDocument(page, () => page.reload())
+      await page.waitForFunction(() => document.querySelector('[data-logo-mode="scroll"] svg'))
+      await settledScroll()
+      assert.equal(await page.evaluate(() => scrollY), 0, 'A quick reload at the top must not restore the previous Team position')
       for (const theme of ['dark', 'light']) {
         await page.waitForFunction(() => !document.documentElement.classList.contains('lenis-smooth'))
         await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight - innerHeight - 300))

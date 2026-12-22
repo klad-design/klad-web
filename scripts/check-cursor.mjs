@@ -36,7 +36,7 @@ try {
   assert.equal(await root.locator('svg').last().evaluate(el => el.style.filter), 'blur(5px)')
   assert.ok(await root.locator('path').evaluateAll(els => els.every(el => getComputedStyle(el).fill === 'rgb(230, 230, 230)')), 'Every ghost has the same source color regardless of theme')
 
-  await assertInversion(page, root, 'cursor')
+  await assertInversion(page, root, 'cursor', root.locator('path').first())
   await trail(page)
   const positions = await root.locator('svg').evaluateAll(els => els.map(el => new DOMMatrix(getComputedStyle(el).transform).m41))
   assert.ok(positions[0] > positions[6], 'Each ghost follows the previous arrow')
@@ -76,7 +76,7 @@ try {
   await page.waitForURL('**/work/datalane')
   await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark')
   assert.ok(await root.locator('path').evaluateAll(els => els.every(el => getComputedStyle(el).fill === 'rgb(230, 230, 230)')), 'Dark pages retain the same source color')
-  await assertInversion(page, root, 'cursor')
+  await assertInversion(page, root, 'cursor', root.locator('path').first())
   await trail(page)
   assert.equal(await root.count(), 1, 'One shared trail survives client navigation and dark case pages')
   await page.goBack()

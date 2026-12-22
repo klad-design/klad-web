@@ -93,6 +93,17 @@ try {
   await page.waitForSelector('[data-header-logo]')
   await selected(page, 'Datalane')
   await noise(page, true)
+  const logo = page.locator('[data-logo-mode="autoplay"] svg')
+  await logo.waitFor()
+  await page.evaluate(() => {
+    for (const hidden of [true, false, true, false]) {
+      Object.defineProperty(document, 'hidden', { configurable: true, value: hidden })
+      document.dispatchEvent(new Event('visibilitychange'))
+    }
+    delete document.hidden
+  })
+  await page.waitForTimeout(250)
+  assert.equal(await logo.evaluate(svg => svg.getCurrentTime()), 0, 'Returning to Work must not immediately replay the logo')
   assert.equal(await page.evaluate(() => document.documentElement.scrollHeight), 820, 'The menu must not add phantom scroll space at the recorded viewport')
   for (const [key, name] of [['ArrowUp', 'Datalane'], ['ArrowDown', 'Circus'], ['ArrowUp', 'Datalane'], ['Shift+ArrowDown', 'Datalane']]) {
     await page.keyboard.press(key)
@@ -342,7 +353,7 @@ try {
         await page.waitForFunction(file => document.querySelector(`main img[src*="${file}"]`)?.complete && document.querySelector(`main img[src*="${file}"]`)?.naturalWidth > 0, file)
         await image.evaluate(el => el.decode())
       }
-      const pairs = await page.locator('main section > .grid').evaluateAll(grids => grids.filter(grid => grid.children.length === 2).length)
+      const pairs = await page.locator('[data-case-media] > .grid').evaluateAll(grids => grids.filter(grid => grid.children.length === 2).length)
       assert.equal(pairs, 7, 'The seven Datalane pairs must stay split, including pairs with video frames')
       const left = await page.getByAltText('ABC Oracle and Geist Mono type specimens').boundingBox()
       const right = await page.getByAltText('Datalane data receipt on blue').boundingBox()

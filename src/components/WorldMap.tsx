@@ -12,17 +12,57 @@ const layers = [
   'relative max-w-[140svw] md:max-w-[133svw] lg:max-w-full will-change-transform',
 ]
 
+interface MapRaster {
+  width: number
+  ready?: Promise<string>
+  src?: string
+}
+
+// Share the render itself as well as its result across both hero copies.
+let raster: MapRaster | undefined
+
+async function rasterize(map: MapRaster) {
+  const { width } = map
+  const source = new window.Image()
+  source.src = world.src
+  await source.decode()
+  if (map !== raster)
+    return world.src
+
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = Math.round(width * 928 / 1410)
+  const context = canvas.getContext('2d')
+  if (!context)
+    return world.src
+  context.drawImage(source, 0, 0, canvas.width, canvas.height)
+  const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve))
+  if (!blob || map !== raster)
+    return world.src
+
+  const decoded = new window.Image()
+  const src = URL.createObjectURL(blob)
+  decoded.src = src
+  try {
+    await decoded.decode()
+    if (map !== raster)
+      return world.src
+    map.src = src
+    return src
+  }
+  finally {
+    if (map.src !== src)
+      URL.revokeObjectURL(src)
+  }
+}
+
 export function WorldMap({ eager = false }: { eager?: boolean }) {
   const imageRef = useRef<HTMLImageElement>(null)
-  const [src, setSrc] = useState(world.src)
+  const [src, setSrc] = useState(() => raster?.src ?? world.src)
 
   useEffect(() => {
     const image = imageRef.current!
-    const source = new window.Image()
-    source.src = world.src
     let width = 0
-    let generation = 0
-    let url = ''
     let idle = 0
     let timer = 0
     let disposed = false
@@ -32,52 +72,35 @@ export function WorldMap({ eager = false }: { eager?: boolean }) {
       if (!nextWidth || nextWidth === width)
         return
       width = nextWidth
-      const current = ++generation
       if (idle)
         window.cancelIdleCallback(idle)
       clearTimeout(timer)
-      setSrc(world.src)
-      async function rasterize() {
+      if (raster?.width !== nextWidth) {
+        if (raster?.src)
+          URL.revokeObjectURL(raster.src)
+        raster = { width: nextWidth }
+      }
+      const map = raster
+      setSrc(map.src ?? world.src)
+      if (map.src)
+        return
+
+      async function load() {
         try {
-          await source.decode()
-          if (disposed || current !== generation)
-            return
-          const canvas = document.createElement('canvas')
-          canvas.width = nextWidth
-          canvas.height = Math.round(nextWidth * 928 / 1410)
-          const context = canvas.getContext('2d')
-          if (!context)
-            return
-          // Cache the browser's SVG ink at the current pixel density before theme filters repaint it.
-          context.drawImage(source, 0, 0, canvas.width, canvas.height)
-          const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve))
-          if (!blob || disposed || current !== generation)
-            return
-          const next = URL.createObjectURL(blob)
-          const decoded = new window.Image()
-          decoded.src = next
-          try {
-            await decoded.decode()
-            if (disposed || current !== generation)
-              return
-            if (url)
-              URL.revokeObjectURL(url)
-            url = next
-            setSrc(next)
-          }
-          finally {
-            if (url !== next)
-              URL.revokeObjectURL(next)
-          }
+          map.ready ??= rasterize(map)
+          const url = await map.ready
+          if (!disposed && map === raster)
+            setSrc(url)
         }
         catch {
           // Keep the original vector on decoding or canvas failures.
+          map.ready = undefined
         }
       }
       if (typeof window.requestIdleCallback === 'function')
-        idle = window.requestIdleCallback(() => void rasterize(), { timeout: 1000 })
+        idle = window.requestIdleCallback(() => void load(), { timeout: 1000 })
       else
-        timer = window.setTimeout(() => void rasterize(), 200)
+        timer = window.setTimeout(() => void load(), 200)
     }
 
     const observer = new ResizeObserver(prepare)
@@ -100,9 +123,6 @@ export function WorldMap({ eager = false }: { eager?: boolean }) {
       if (idle)
         window.cancelIdleCallback(idle)
       clearTimeout(timer)
-      source.src = ''
-      if (url)
-        URL.revokeObjectURL(url)
     }
   }, [])
 

@@ -13,6 +13,7 @@ const browser = await type.launch()
 const artifacts = `artifacts/case-motion/${type.name()}`
 await mkdir(artifacts, { recursive: true })
 const errors = []
+const datalaneMedia = 'https://klad.b-cdn.net/datalane/case'
 const datalaneVideos = [
   ['01', '5'],
   ['02', '11'],
@@ -44,9 +45,11 @@ try {
     await page.evaluate(() => document.fonts.ready)
     await page.waitForTimeout(600)
     const cover = page.getByRole('link', { name: 'View Datalane case study', exact: true })
+    assert.equal(await cover.locator('img').getAttribute('src'), `${datalaneMedia}/preview.avif`)
     const recording = page.evaluate(() => new Promise((resolve) => {
       const transitions = new Set()
       const samples = []
+      let uncoveredMedia = false
       const deadline = performance.now() + 10000
       let end
       function capture() {
@@ -54,6 +57,13 @@ try {
         if (!title)
           return
         end ??= performance.now() + 2100
+        const section = document.querySelector('[data-case-reveal]:has(img, video)')
+        if (section) {
+          const backing = getComputedStyle(section.firstElementChild)
+          const noise = getComputedStyle(document.querySelector('[data-page-noise]'))
+          if (!(Number(backing.zIndex) > Number(noise.zIndex)) || backing.overflow !== 'clip' || backing.opacity !== '1' || backing.backgroundColor !== 'rgb(1, 1, 1)')
+            uncoveredMedia = true
+        }
         const style = getComputedStyle(title)
         samples.push({ opacity: Number(style.opacity), blur: style.filter === 'none' ? 0 : Number.parseFloat(style.filter.slice(5)), y: new DOMMatrix(style.transform).f })
       }
@@ -70,7 +80,7 @@ try {
         }
         else {
           observer.disconnect()
-          resolve({ transitions: [...transitions], samples })
+          resolve({ transitions: [...transitions], samples, uncoveredMedia })
         }
       }
       sample()
@@ -78,12 +88,16 @@ try {
     await cover.click()
     await page.waitForURL('**/work/datalane')
     const opening = await recording
+    assert.equal(opening.uncoveredMedia, false, 'Case media must have an opaque backing above the grain throughout the reveal')
     assert.deepEqual(opening.transitions, [], 'Case opening must use normal navigation without a fullscreen transition')
     assert.ok(opening.samples.some(frame => frame.opacity < 0.25 && frame.blur > 5 && frame.y > 15), 'Case content must start softly blurred, faded and slightly lowered')
     assert.ok(opening.samples.some(frame => frame.opacity > 0.1 && frame.opacity < 0.95 && frame.blur > 0 && frame.y > 0), 'Case opening must reveal content through intermediate fade, blur and position states')
     assert.ok(opening.samples.at(-1).opacity === 1 && opening.samples.at(-1).blur === 0 && opening.samples.at(-1).y === 0, 'The opening reveal must settle fully')
     assert.equal(await page.locator('.page-imprints').isVisible(), false)
     assert.equal(await page.locator('main video').count(), datalaneVideos.length)
+    const images = await page.locator('[data-case-media] img').evaluateAll(images => images.map(img => [img.src, img.srcset]))
+    assert.equal(images.length, 39)
+    assert.ok(images.every(([src, srcset]) => src.startsWith(`${datalaneMedia}/`) && src.endsWith('.avif') && !srcset), 'Datalane images must bypass Next image optimization')
     assert.ok(await page.locator('main video[src]').count() < 2, 'Datalane videos must load lazily')
 
     const close = page.locator('.case-close')
@@ -116,17 +130,18 @@ try {
     assert.equal(await textSection.locator(':scope > div').evaluate(el => getComputedStyle(el).filter), 'blur(0px)')
 
     for (const [clip, poster] of datalaneVideos) {
-      const video = page.locator(`video[poster="/images/datalane/${poster}.avif"]`)
+      const posterURL = `${datalaneMedia}/${poster}.avif`
+      const video = page.locator(`video[poster="${posterURL}"]`)
       await video.scrollIntoViewIfNeeded()
       await page.waitForFunction((poster) => {
-        const video = document.querySelector(`video[poster="/images/datalane/${poster}.avif"]`)
+        const video = document.querySelector(`video[poster="${poster}"]`)
         return video.currentTime > 0 && !video.paused && video.videoWidth > 0
-      }, poster)
-      assert.equal(await video.getAttribute('src'), `https://klad.b-cdn.net/datalane/case/F%20${clip}.mp4`)
+      }, posterURL)
+      assert.equal(await video.getAttribute('src'), `${datalaneMedia}/F%20${clip}.mp4`)
       assert.ok(await video.evaluate(el => el.muted && el.loop && el.playsInline && !el.controls && el.preload === 'none'))
     }
     assert.equal(await page.getByRole('link', { name: 'Open video', exact: true }).count(), 0)
-    const collage = page.locator('[data-case-reveal]').filter({ has: page.locator('video[poster="/images/datalane/12-top-left.avif"]') })
+    const collage = page.locator('[data-case-reveal]').filter({ has: page.locator(`video[poster="${datalaneMedia}/12-top-left.avif"]`) })
     const tiles = await collage.locator('img, video').evaluateAll(elements => elements.map(el => el.getBoundingClientRect().toJSON()))
     assert.equal(tiles.length, 4)
     assert.ok(Math.abs(tiles[0].y - tiles[1].y) < 1 && Math.abs(tiles[1].x - tiles[0].x - tiles[0].width) < 1, 'Collage top row must retain two adjacent panels')

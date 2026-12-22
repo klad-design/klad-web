@@ -13,19 +13,4 @@ for (const name of await readdir('public/images/team-fav')) {
   await writeFile(`src/assets/team-fav/${name.replace('.avif', '.png')}`, png)
 }
 
-const source = sharp('public/images/noise.gif', { animated: true })
-const webp = await source.clone().webp({ lossless: true, effort: 6 }).toBuffer()
-const original = await source.clone().ensureAlpha().raw().toBuffer()
-const decoded = await sharp(webp, { animated: true }).ensureAlpha().raw().toBuffer()
-assert.equal(decoded.length, original.length)
-for (let index = 0; index < original.length; index += 4) {
-  assert.equal(decoded[index + 3], original[index + 3], 'Grain alpha must remain exact')
-  if (original[index + 3])
-    assert.deepEqual(decoded.subarray(index, index + 3), original.subarray(index, index + 3), 'Visible grain pixels must remain exact')
-}
-const before = await source.metadata()
-const after = await sharp(webp, { animated: true }).metadata()
-for (const key of ['width', 'height', 'pages', 'pageHeight', 'delay', 'loop'])
-  assert.deepEqual(after[key], before[key], `Grain ${key} must remain unchanged`)
-await writeFile('src/assets/noise.webp', webp)
-console.log(`Prepared 48×65 lossless thumbnails and ${webp.length}-byte grain with identical decoded frames and timing.`)
+console.log('Prepared 48×65 lossless thumbnails.')

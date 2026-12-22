@@ -6,6 +6,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 
+import { datalaneMedia } from '@/app/work/datalane/media'
 import { Button } from '@/components/ui/Button'
 import { TextBlur } from '@/components/ui/TextBlur'
 import { useMediaQuery } from '@/components/useMediaQuery'
@@ -16,7 +17,7 @@ const cases = [
     title: 'Datalane',
     info: ['GTM & Data', 'USA', '2025', '10 months'],
     tags: ['Branding', 'Sound & motion', 'Web'],
-    image: '/images/datalane/preview.avif',
+    image: `${datalaneMedia}/preview.avif`,
     link: '/work/datalane',
     description: () => (
       <>
@@ -171,35 +172,27 @@ export default function WorkPage({ initialCase }: { initialCase?: string }) {
   useGSAP(() => {
     if (desktop && cursorRef.current && cursorAreaRef.current && !reducedMotion) {
       const area = cursorAreaRef.current
-      const xTo = gsap.quickTo(cursorRef.current, 'x', { ease: 'power3' })
-      const yTo = gsap.quickTo(cursorRef.current, 'y', { ease: 'power3' })
+      const cursor = cursorRef.current
+      gsap.set(cursor, { xPercent: -50, yPercent: -50 })
+      const xTo = gsap.quickTo(cursor, 'x', { duration: 0.2, ease: 'power3' })
+      const yTo = gsap.quickTo(cursor, 'y', { duration: 0.2, ease: 'power3' })
+      const fade = gsap.quickTo(cursor, 'opacity', { duration: 0.2 })
 
       function onMove(e: MouseEvent) {
-        if (!cursorRef.current || !cursorAreaRef.current)
-          return
-
-        const cursorRect = cursorRef.current.getBoundingClientRect()
-        const areaRect = cursorAreaRef.current.getBoundingClientRect()
-        const relX = e.pageX - areaRect.left
-        const relY = e.pageY - areaRect.top
-        const scrollTop = window.pageYOffset || document.documentElement.scrollTop
-        const x = relX - cursorRect.width / 2
-        const y = relY - cursorRect.height / 2 - scrollTop
-
-        gsap.to(cursorRef.current, { opacity: 1 })
-
-        xTo(x)
-        yTo(y)
+        const rect = area.getBoundingClientRect()
+        xTo(e.clientX - rect.left)
+        yTo(e.clientY - rect.top)
       }
 
-      function onLeave() {
-        gsap.to(cursorRef.current, { opacity: 0 })
-      }
+      const onEnter = () => fade(1)
+      const onLeave = () => fade(0)
 
+      area.addEventListener('mouseenter', onEnter)
       area.addEventListener('mousemove', onMove)
       area.addEventListener('mouseleave', onLeave)
 
       return () => {
+        area.removeEventListener('mouseenter', onEnter)
         area.removeEventListener('mousemove', onMove)
         area.removeEventListener('mouseleave', onLeave)
       }
@@ -504,7 +497,7 @@ export default function WorkPage({ initialCase }: { initialCase?: string }) {
           <div className="p4 blur-regular uppercase flex flex-wrap gap-2.5 mt-4 md:mt-3">
             {cases[activeIndex].tags.map(tag => <span key={tag}>{tag}</span>)}
           </div>
-          <div className="p5 flex flex-col gap-4 mt-[30px] md:gap-2 md:mt-4">
+          <div className="p5 antialiased flex flex-col gap-4 mt-[30px] md:gap-2 md:mt-4">
             {cases[activeIndex].description()}
           </div>
         </div>

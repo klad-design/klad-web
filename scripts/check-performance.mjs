@@ -19,6 +19,15 @@ try {
     if (!isCanceledRoutePrefetch(page, error))
       errors.push(error.message)
   })
+  await page.addInitScript(() => {
+    window.mapDraws = []
+    const draw = CanvasRenderingContext2D.prototype.drawImage
+    CanvasRenderingContext2D.prototype.drawImage = function (source, ...args) {
+      if (source instanceof HTMLImageElement && /world.*\.svg$/.test(source.src))
+        window.mapDraws.push(this.canvas.width)
+      return draw.call(this, source, ...args)
+    }
+  })
   await page.goto(baseURL)
   await page.waitForFunction(() => !!document.querySelector('[data-header-logo] svg'))
   await page.waitForFunction(() => document.querySelector('[data-world-map]')?.hasAttribute('data-map-raster'))
@@ -31,6 +40,8 @@ try {
   assert.ok(Math.abs(map.pixels - Math.round(map.width * map.dpr)) <= 1, `The map cache must preserve the current pixel density: ${JSON.stringify(map)}`)
   assert.equal(map.loading, 'eager', 'The initial map must not wait for lazy loading')
   assert.equal(map.priority, 'high', 'The initial map must have high fetch priority')
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-world-map]')].every(el => !el.clientWidth || el.hasAttribute('data-map-raster')))
+  assert.equal(await page.evaluate(width => window.mapDraws.filter(w => w === width).length, map.pixels), 1, 'The two heroes must share one map render')
   const legacy = await page.request.get(`${baseURL}/images/team/0.avif`, { maxRedirects: 0 })
   assert.equal(legacy.status(), 308, 'Already-open pages must retain their legacy portrait URLs')
   assert.equal(legacy.headers().location, '/images/team/v1/0.avif')
@@ -39,8 +50,19 @@ try {
     assert.equal(response.status(), 200)
     assert.match(response.headers()['cache-control'], /max-age=31536000.*immutable/, 'Versioned portraits must have immutable caching')
   }
-  const staticAssets = await page.evaluate(() => performance.getEntriesByType('resource').map(entry => entry.name).filter(url => /\/_next\/static\/.*(?:world.*\.svg|noise.*\.webp|\.woff2)$/.test(url)))
-  assert.ok(staticAssets.length >= 3, 'Map, grain, and font must use generated static URLs')
+  const staticAssets = await page.evaluate(() => performance.getEntriesByType('resource').map(entry => entry.name).filter(url => /\/_next\/static\/.*(?:world.*\.svg|\.woff2)$/.test(url)))
+  assert.ok(staticAssets.length >= 2, 'Map and font must use generated static URLs')
+  await page.waitForFunction(() => document.querySelector('[data-page-noise] > div')?.getAnimations().length)
+  const grain = await page.locator('[data-page-noise]').evaluate((element) => {
+    const { effect } = element.firstElementChild.getAnimations()[0]
+    return {
+      fallback: getComputedStyle(element).backgroundColor,
+      frames: new Set(effect.getKeyframes().map(frame => frame.transform)).size,
+      duration: Math.round(effect.getTiming().duration * 1000),
+      downloaded: performance.getEntriesByType('resource').some(entry => /noise.*\.(?:webp|gif)/.test(entry.name)),
+    }
+  })
+  assert.deepEqual(grain, { fallback: 'rgb(79, 79, 79)', frames: 8, duration: Math.round(8000000 / 30), downloaded: false })
   for (const url of staticAssets) {
     const response = await page.request.get(url)
     assert.match(response.headers()['cache-control'], /max-age=31536000.*immutable/, `Generated asset must have immutable caching: ${url}`)
@@ -105,12 +127,14 @@ try {
     }
     async function cycle() {
       console.log(`Navigation cycle from ${page.url()}`)
+      const map = page.locator('[data-world-map] img').first()
+      const raster = await map.getAttribute('src')
       for (const path of ['/pricing', '/expectations', '/process', '/work']) {
         await page.locator(`.site-header a[href="${path}"]`).first().evaluate(link => link.click())
         await page.waitForURL(`**${path}`)
         await page.waitForTimeout(250)
       }
-      await page.locator('a[href="/work/datalane"]').first().click()
+      await page.locator('.case-anim-target a[href="/work/datalane"]').click()
       await page.waitForURL('**/work/datalane')
       await page.waitForTimeout(1400)
       await page.locator('.case-close a').click()
@@ -118,6 +142,7 @@ try {
       await page.waitForTimeout(250)
       await page.locator('.site-header a[href="/"]').first().click()
       await page.waitForURL(`${baseURL}/`)
+      assert.equal(await map.getAttribute('src'), raster, 'A return visit must reuse the rendered map at the same resolution')
       await page.waitForFunction(() => !!document.querySelector('[data-header-logo] svg'))
       await page.waitForTimeout(600)
     }

@@ -97,11 +97,11 @@ export function HeaderLogo({ mode, className = '', hidden = false }: { mode: 'sc
     if (header)
       observer.observe(header)
     window.addEventListener('resize', position)
-    window.addEventListener('scroll', position, true)
+    header?.addEventListener('scroll', position)
     return () => {
       observer.disconnect()
       window.removeEventListener('resize', position)
-      window.removeEventListener('scroll', position, true)
+      header?.removeEventListener('scroll', position)
     }
   }, [anchor, hidden])
 
@@ -139,13 +139,17 @@ export function HeaderLogo({ mode, className = '', hidden = false }: { mode: 'sc
       }
       frame = requestAnimationFrame(tick)
     }
-    function visibility() {
+    function visibility(event?: Event) {
       cancelAnimationFrame(frame)
       clearTimeout(timer)
       if (mode === 'autoplay') {
         seek(0)
-        if (!document.hidden && !hidden)
-          play()
+        if (!document.hidden && !hidden) {
+          if (event)
+            timer = window.setTimeout(play, 10000)
+          else
+            play()
+        }
       }
       else {
         syncScroll()

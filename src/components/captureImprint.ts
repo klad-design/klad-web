@@ -41,8 +41,6 @@ export async function captureImprint(root: HTMLElement) {
   context.fillStyle = '#000'
   context.globalAlpha = 0.5
   const images: Promise<void>[] = []
-  // Keep image rasterization out of the navigation event and its microtasks.
-  const afterPaint = new Promise<void>(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)))
   root.querySelectorAll('img, video, canvas, svg').forEach((media) => {
     const rect = media.getBoundingClientRect()
     if (!visible(media) || !inViewport(rect))
@@ -115,9 +113,8 @@ export async function captureImprint(root: HTMLElement) {
       inkContext.clip()
       const fit = styleFor(media).objectFit
       const image = artwork
-      const decoded = image instanceof HTMLImageElement ? image.decode() : Promise.resolve()
-      images.push(decoded.then(async () => {
-        await afterPaint
+      const decoded = image instanceof HTMLImageElement && !image.complete ? image.decode() : Promise.resolve()
+      images.push(decoded.then(() => {
         let width = rect.width
         let height = rect.height
         if (fit === 'cover' || fit === 'contain') {

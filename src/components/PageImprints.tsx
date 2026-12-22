@@ -147,7 +147,7 @@ export function PageImprints() {
           })
           if (pathRef.current === pathname && !pathname.startsWith('/work/') && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
             canvas.animate([
-              { opacity: 1, filter: 'blur(0px)' },
+              { opacity: 0.7, filter: 'blur(2px)' },
               { opacity: 0.5, filter: 'blur(4px)' },
             ], { duration: 800, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' })
             if (older.width)

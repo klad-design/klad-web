@@ -35,7 +35,7 @@ export function CursorGhost() {
 
       points.forEach((point, index) => {
         const target = index === 0 ? { x, y } : points![index - 1]
-        const ease = 1 - (1 - follow * (index === 0 ? 1.6 : 1)) ** elapsed
+        const ease = 1 - (1 - (index === 0 ? 0.7 : follow)) ** elapsed
         point.x += (target.x - point.x) * ease
         point.y += (target.y - point.y) * ease
 
@@ -65,7 +65,7 @@ export function CursorGhost() {
       points ??= Array.from({ length: count }, () => ({ x, y }))
       root.hidden = false
       if (!frame) {
-        previousTime = performance.now()
+        previousTime = performance.now() - 1000 / 60
         frame = requestAnimationFrame(animate)
       }
     }
@@ -88,7 +88,7 @@ export function CursorGhost() {
   }, [])
 
   return (
-    <div ref={rootRef} className="inverted-ui pointer-events-none fixed inset-0 z-50 text-gray" data-cursor-ghost aria-hidden="true" hidden>
+    <div ref={rootRef} className="mix-blend-difference pointer-events-none fixed left-0 top-0 z-50 text-gray" data-cursor-ghost aria-hidden="true" hidden>
       {Array.from({ length: count }, (_, index) => (
         <svg
           key={index}
@@ -98,7 +98,7 @@ export function CursorGhost() {
           viewBox="0 0 32 32"
           style={{ filter: `blur(${5 * index / (count - 1)}px)` }}
         >
-          <path d="M6 3 L6 25 L11.5 19.5 L15 27 L18 25.6 L14.6 18.4 L22 18 Z" fill="currentColor" />
+          <path filter="url(#brand-inversion)" d="M6 3 L6 25 L11.5 19.5 L15 27 L18 25.6 L14.6 18.4 L22 18 Z" fill="currentColor" />
         </svg>
       ))}
     </div>

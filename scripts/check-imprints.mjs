@@ -168,6 +168,7 @@ try {
     }))
     await navigate(page, 'Process', '/process')
     const samples = await dissolve
+    assert.ok(samples.every(frame => frame.opacity < 1 && frame.blur > 0), 'No frame may flash a sharp, full-opacity copy of the outgoing page')
     assert.ok(samples.some(frame => frame.opacity > 0.5 && frame.opacity < 1 && frame.blur > 0 && frame.blur < 4), 'The departing page must dissolve through intermediate opacity and blur')
     assert.deepEqual(await page.locator('.page-imprints canvas').evaluateAll(elements => elements.map(el => ({ opacity: getComputedStyle(el).opacity, filter: getComputedStyle(el).filter }))), [
       { opacity: '0.5', filter: 'blur(4px)' },

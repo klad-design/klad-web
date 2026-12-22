@@ -142,19 +142,22 @@ body:has([data-header-logo]) [data-header-logo-initial] {
   }
 
   [data-page-noise] {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    position: fixed;
+    inset: 0;
+    overflow: clip;
     opacity: 0.15;
-    background: url("../assets/noise.webp") 0 0 / 150px 150px repeat;
+    /* Match the grain's mean luminance before the first frame is ready. */
+    background-color: rgb(79 79 79);
     pointer-events: none;
     z-index: 30;
   }
 
-  [data-page-noise][data-active] {
-    position: fixed;
+  [data-page-noise] > div {
+    /* One extra tile for animation and another vertically for scrolling. */
+    position: absolute;
+    inset: 0 -150px -300px 0;
+    background-size: 150px 150px;
+    will-change: transform;
   }
 
   [data-case-page] img,
@@ -180,6 +183,8 @@ body:has([data-header-logo]) [data-header-logo-initial] {
     height: 100svh;
     pointer-events: none;
     z-index: -1;
+    /* Composite both imprints together so Safari doesn't blur each tile separately. */
+    transform: translateZ(0);
     filter: grayscale(1);
     contain: layout;
     overflow-x: clip;
