@@ -36,6 +36,7 @@ export function CasePage() {
         {/* Links */}
         <div className="flex flex-col items-start gap-[5px]">
           <Button as="a" href="https://github.com/klad-design/linuxmint-brand" label="Github" />
+          <Button as="a" href="https://www.figma.com/community/file/1716826667600743393" label="Figma" />
           <Button as="a" href="https://www.behance.net/gallery/232107079/Linux-Mint#" label="Behance" />
         </div>
 
@@ -190,7 +191,7 @@ export function CasePage() {
       </SectionMedia>
 
       <SectionMedia>
-        <Image sizes="(min-width: 1536px) calc(100vw - 200px), (min-width: 1024px) calc(100vw - 150px), (min-width: 768px) calc(100vw - 80px), calc(100vw - 20px)" className="w-full" src="/images/linux-mint/23.avif" alt="Desktop UI redesign for menus, icons and loaders" width={1720} height={899} />
+        <Image unoptimized className="w-full" src="/images/linux-mint/23.avif" alt="Linux Mint desktop redesign with the app menu, terminal, dock and installer" width={3840} height={2134} />
       </SectionMedia>
 
       <SectionMedia>
