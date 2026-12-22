@@ -5,7 +5,7 @@ import clsx from 'clsx'
 export function SectionMedia({ children }: { children: ReactNode }) {
   return (
     <section data-case-reveal className="py-5 px-2.5 md:py-[30px] md:px-10 lg:px-[75px] 2xl:px-[100px]">
-      <div className="relative z-[31] overflow-clip bg-black">
+      <div className="relative z-[31] overflow-clip">
         <div data-case-media>{children}</div>
       </div>
     </section>

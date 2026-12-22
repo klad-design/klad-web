@@ -49,7 +49,7 @@ try {
     const recording = page.evaluate(() => new Promise((resolve) => {
       const transitions = new Set()
       const samples = []
-      let uncoveredMedia = false
+      let invalidMediaLayer = false
       const deadline = performance.now() + 10000
       let end
       function capture() {
@@ -59,10 +59,10 @@ try {
         end ??= performance.now() + 2100
         const section = document.querySelector('[data-case-reveal]:has(img, video)')
         if (section) {
-          const backing = getComputedStyle(section.firstElementChild)
+          const layer = getComputedStyle(section.firstElementChild)
           const noise = getComputedStyle(document.querySelector('[data-page-noise]'))
-          if (!(Number(backing.zIndex) > Number(noise.zIndex)) || backing.overflow !== 'clip' || backing.opacity !== '1' || backing.backgroundColor !== 'rgb(1, 1, 1)')
-            uncoveredMedia = true
+          if (!(Number(layer.zIndex) > Number(noise.zIndex)) || layer.overflow !== 'clip' || layer.opacity !== '1' || layer.backgroundColor !== 'rgba(0, 0, 0, 0)')
+            invalidMediaLayer = true
         }
         const style = getComputedStyle(title)
         samples.push({ opacity: Number(style.opacity), blur: style.filter === 'none' ? 0 : Number.parseFloat(style.filter.slice(5)), y: new DOMMatrix(style.transform).f })
@@ -80,7 +80,7 @@ try {
         }
         else {
           observer.disconnect()
-          resolve({ transitions: [...transitions], samples, uncoveredMedia })
+          resolve({ transitions: [...transitions], samples, invalidMediaLayer })
         }
       }
       sample()
@@ -88,7 +88,7 @@ try {
     await cover.click()
     await page.waitForURL('**/work/datalane')
     const opening = await recording
-    assert.equal(opening.uncoveredMedia, false, 'Case media must have an opaque backing above the grain throughout the reveal')
+    assert.equal(opening.invalidMediaLayer, false, 'The media wrapper must stay transparent and above the grain throughout the reveal')
     assert.deepEqual(opening.transitions, [], 'Case opening must use normal navigation without a fullscreen transition')
     assert.ok(opening.samples.some(frame => frame.opacity < 0.25 && frame.blur > 5 && frame.y > 15), 'Case content must start softly blurred, faded and slightly lowered')
     assert.ok(opening.samples.some(frame => frame.opacity > 0.1 && frame.opacity < 0.95 && frame.blur > 0 && frame.y > 0), 'Case opening must reveal content through intermediate fade, blur and position states')

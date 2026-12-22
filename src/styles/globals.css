@@ -164,7 +164,6 @@ body:has([data-header-logo]) [data-header-logo-initial] {
   [data-case-page] video {
     position: relative;
     z-index: 31;
-    background-color: var(--color-black);
   }
 
   a, button {

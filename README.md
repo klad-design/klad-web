@@ -14,7 +14,7 @@ The hero uses the original Figma vector (node `817:24844`) as `public/images/wor
 
 The first hero requests its map eagerly at high priority. The two homepage copies share one render of the original SVG at the current device-pixel size, including when the user returns to the homepage. The map keeps all four scroll layers. A change in pixel width replaces the cached render. The original SVG remains available before JavaScript runs and if decoding or drawing fails.
 
-PageNoise generates a single 400 × 400 grayscale texture in the browser. Eight stepped positions animate the repeated 150px tile at 30 FPS. Scrolling offsets the texture independently to keep the grain anchored to the document. Until the texture is ready, the overlay uses its average shade at the same 15% opacity. Case images and videos reveal inside an opaque layer above the grain.
+PageNoise generates a single 400 × 400 grayscale texture in the browser. Eight stepped positions animate the repeated 150px tile at 30 FPS. Scrolling offsets the texture independently to keep the grain anchored to the document. Until the texture is ready, the overlay uses its average shade at the same 15% opacity. Case media fades in above the grain with transparent backgrounds so empty areas blend into the page.
 
 Theme changes invert each assembled map. Links and button copies transition opacity, and service titles transition their hover blur. Regenerate the 48×65 team thumbnails with `node scripts/prepare-ui-assets.mjs`. Desktop portrait sources live under `/images/team/v1`, with a redirect for old frame URLs. Both versioned portrait sequences cache for one year. Bump the directory version when replacing portrait frames. Other public images and fonts revalidate after one day.
 

@@ -40,7 +40,7 @@ export function CaseStudy({ slug, closeHref, children }: { slug: string, closeHr
       const sections = [...content.querySelectorAll<HTMLElement>('[data-case-reveal]')]
       const incoming = [
         ...content.querySelectorAll<HTMLElement>(':scope > header > div:not(:first-child)'),
-        // Fade the artwork inside its opaque backing so grain never shows through.
+        // Animate inside the clip so the media stays above the page grain.
         ...sections.map(section => section.querySelector<HTMLElement>('[data-case-media]') ?? section),
       ].filter((element) => {
         const rect = element.getBoundingClientRect()
